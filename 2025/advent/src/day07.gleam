@@ -97,41 +97,122 @@ fn walk(first, rest, acc) {
   walk_next(rest, next_acc)
 }
 
+type Cache =
+  dict.Dict(#(Int, Int), Int)
+
 fn part_b(input) {
-  walk_next_b(input, option.None) + 1
+  let #(r, _) =
+    b_fold_next_row(
+      input,
+      beam: option.None,
+      cache: dict.new(),
+      previous_row_index: -1,
+    )
+  r + 1
 }
 
-fn walk_next_b(rows, beam: option.Option(Int)) {
+fn b_fold_next_row(
+  rows,
+  beam beam: option.Option(Int),
+  cache cache: Cache,
+  previous_row_index previous_row_index: Int,
+) -> #(Int, Cache) {
   case rows {
-    [first, ..rest] -> walk_b(first, rest, beam)
-    _ -> 0
+    [first, ..rest] -> {
+      let next_row_index = previous_row_index + 1
+
+      b_fold_row(
+        current: first,
+        rest: rest,
+        beam:,
+        cache:,
+        this_row_index: next_row_index,
+      )
+    }
+    _ -> #(0, cache)
   }
 }
 
-fn walk_b(current, rest, beam: option.Option(Int)) {
-  list.index_fold(current, 0, fn(acc, char, index) {
-    case char {
-      "S" -> {
-        acc + walk_next_b(rest, option.Some(index))
-      }
-      "^" -> {
-        case option.Some(index) == beam {
-          True -> {
-            acc
-            + 1
-            + walk_next_b(rest, option.Some(index - 1))
-            + walk_next_b(rest, option.Some(index + 1))
-          }
+fn b_fold_row(
+  current current,
+  rest rest,
+  beam beam: option.Option(Int),
+  cache cache: Cache,
+  this_row_index this_row_index: Int,
+) -> #(Int, Cache) {
+  list.index_fold(current, #(0, cache), fn(acc, char, index) {
+    let #(acc_n, acc_cache) = acc
+    let coor = #(index, this_row_index)
+    let #(r, next_cache) =
+      b_fold_cell(rest, coor:, char:, cache: acc_cache, beam:)
+    #(acc_n + r, next_cache)
+  })
+}
 
-          False -> acc
+fn b_fold_cell(
+  rest,
+  beam beam: option.Option(Int),
+  cache cache: Cache,
+  char char: String,
+  coor coor: #(Int, Int),
+) -> #(Int, Cache) {
+  let #(index, this_row_index) = coor
+
+  case dict.get(cache, coor) {
+    Ok(cached) -> #(cached, cache)
+    Error(_) -> {
+      case char {
+        "S" -> {
+          b_fold_next_row(
+            rest,
+            beam: option.Some(index),
+            cache:,
+            previous_row_index: this_row_index,
+          )
         }
-      }
-      _ -> {
-        case option.Some(index) == beam {
-          True -> acc + walk_next_b(rest, beam)
-          False -> acc
+        "^" -> {
+          case option.Some(index) == beam {
+            True -> {
+              let #(left, left_cache) =
+                b_fold_next_row(
+                  rest,
+                  beam: option.Some(index - 1),
+                  cache:,
+                  previous_row_index: this_row_index,
+                )
+
+              let #(right, right_cache) =
+                b_fold_next_row(
+                  rest,
+                  beam: option.Some(index + 1),
+                  cache:,
+                  previous_row_index: this_row_index,
+                )
+
+              let combined_cache =
+                dict.combine(left_cache, right_cache, fn(one, other) {
+                  int.max(one, other)
+                })
+
+              #(1 + left + right, combined_cache)
+            }
+
+            False -> #(0, cache)
+          }
+        }
+        _ -> {
+          case option.Some(index) == beam {
+            True ->
+              b_fold_next_row(
+                rest,
+                beam:,
+                cache:,
+                previous_row_index: this_row_index,
+              )
+            False -> #(0, cache)
+          }
         }
       }
     }
-  })
+  }
 }
