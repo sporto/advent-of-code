@@ -16,202 +16,138 @@ pub fn day() {
     expected_a: option.Some(1711),
     wrong_answers_a: [],
     part_b:,
-    expected_b: option.None,
-    wrong_answers_b: [],
+    expected_b: option.Some(36_706_966_158_365),
+    wrong_answers_b: [3420],
   )
 }
 
-fn parse(content) {
-  let assert Ok(parsed) = parse_result(content)
-  parsed
-}
-
 type Input =
-  List(List(String))
+  utils.Matrix(String)
 
-// utils.Matrix(String)
-
-fn parse_result(content) -> Result(Input, Nil) {
+fn parse(content) {
   content
   |> string.split("\n")
-  |> list.map(parse_line)
-  // |> utils.make_matrix
-  |> Ok
+  |> list.filter_map(parse_line)
+  |> utils.make_matrix
 }
 
 fn parse_line(line) {
-  line
-  |> string.to_graphemes
+  // Only keep lines where we have symbols
+  let chars =
+    line
+    |> string.to_graphemes
+
+  case list.all(chars, fn(char) { char == "." }) {
+    True -> Error(Nil)
+    False -> Ok(chars)
+  }
 }
 
-type Acc {
-  Acc(beams: set.Set(Int), splits: Int)
-}
+// We want to know where is the beam coming from
+// Each beam should have a history
+// type Acc {
+//   Acc(beams: dict.Dict(Int, Beam), splits: Int)
+// }
 
 fn part_a(input: Input) {
-  let acc = walk_next(input, Acc(set.new(), 0))
-  acc.splits
+  todo
+  // let acc = walk_next(input, Acc(dict.new(), splits: 0))
+  // acc.splits
 }
 
-fn walk_next(rows, acc: Acc) {
-  case rows {
-    [first, ..rest] -> walk(first, rest, acc)
-    _ -> acc
-  }
-}
+// fn walk_next(rows, acc: Acc) {
+//   case rows {
+//     [first, ..rest] -> walk(first, rest, acc)
+//     _ -> acc
+//   }
+// }
 
-fn walk(first, rest, acc) {
-  let next_acc =
-    list.index_fold(first, acc, fn(acc, char, index) {
-      case char {
-        "S" -> {
-          Acc(..acc, beams: set.insert(acc.beams, index))
-        }
-        "^" -> {
-          let has_beam = set.contains(acc.beams, index)
+// fn walk(first, rest, acc) {
+//   let next_acc =
+//     list.index_fold(first, acc, fn(acc, char, index) {
+//       case char {
+//         "S" -> {
+//           Acc(
+//             ..acc,
+//             beams: dict.insert(acc.beams, index, Beam([])),
+//             // acc_beams: acc.acc_beams + 1,
+//           )
+//         }
+//         "^" -> {
+//           let current_beam = dict.get(acc.beams, index)
 
-          case has_beam {
-            True -> {
-              let next_splits = acc.splits + 1
+//           case current_beam {
+//             Ok(beam) -> {
+//               let next_splits = acc.splits + 1
 
-              let next_beams =
-                acc.beams
-                |> set.delete(index)
-                |> set.insert(index - 1)
-                |> set.insert(index + 1)
+//               let beam_with_history = Beam(list.append(beam.history, [char]))
 
-              Acc(beams: next_beams, splits: next_splits)
-            }
-            False -> acc
-          }
-        }
-        _ -> {
-          acc
-        }
-      }
-    })
+//               let next_beams =
+//                 acc.beams
+//                 |> dict.delete(index)
+//                 |> dict.insert(index - 1, beam_with_history)
+//                 |> dict.insert(index + 1, beam_with_history)
 
-  // echo next_acc.beams
-  // echo next_acc.splits
+//               Acc(beams: next_beams, splits: next_splits)
+//             }
+//             Error(_) -> acc
+//           }
+//         }
+//         _ -> {
+//           acc
+//         }
+//       }
+//     })
 
-  walk_next(rest, next_acc)
-}
+//   // echo next_acc.beams
+//   // echo next_acc.splits
 
-type Cache =
-  dict.Dict(#(Int, Int), Int)
+//   walk_next(rest, next_acc)
+// }
 
-fn part_b(input) {
-  let #(r, _) =
-    b_fold_next_row(
-      input,
-      beam: option.None,
-      cache: dict.new(),
-      previous_row_index: -1,
-    )
-  r + 1
-}
+fn part_b(matrix: Input) {
+  let width = utils.matrix_width(matrix)
+  // echo width
 
-fn b_fold_next_row(
-  rows,
-  beam beam: option.Option(Int),
-  cache cache: Cache,
-  previous_row_index previous_row_index: Int,
-) -> #(Int, Cache) {
-  case rows {
-    [first, ..rest] -> {
-      let next_row_index = previous_row_index + 1
+  let range = list.range(0, width)
 
-      b_fold_row(
-        current: first,
-        rest: rest,
-        beam:,
-        cache:,
-        this_row_index: next_row_index,
-      )
-    }
-    _ -> #(0, cache)
-  }
-}
-
-fn b_fold_row(
-  current current,
-  rest rest,
-  beam beam: option.Option(Int),
-  cache cache: Cache,
-  this_row_index this_row_index: Int,
-) -> #(Int, Cache) {
-  list.index_fold(current, #(0, cache), fn(acc, char, index) {
-    let #(acc_n, acc_cache) = acc
-    let coor = #(index, this_row_index)
-    let #(r, next_cache) =
-      b_fold_cell(rest, coor:, char:, cache: acc_cache, beam:)
-    #(acc_n + r, next_cache)
+  1
+  + list.fold(range, 0, fn(acc, ix) {
+    let #(this, _) = walk_down(#(ix, 0), False, matrix, dict.new())
+    acc + this
   })
 }
 
-fn b_fold_cell(
-  rest,
-  beam beam: option.Option(Int),
-  cache cache: Cache,
-  char char: String,
-  coor coor: #(Int, Int),
-) -> #(Int, Cache) {
-  let #(index, this_row_index) = coor
-
+fn walk_down(coor, beam, matrix, cache) {
   case dict.get(cache, coor) {
-    Ok(cached) -> #(cached, cache)
+    Ok(n) -> #(n, cache)
     Error(_) -> {
-      case char {
-        "S" -> {
-          b_fold_next_row(
-            rest,
-            beam: option.Some(index),
-            cache:,
-            previous_row_index: this_row_index,
-          )
-        }
-        "^" -> {
-          case option.Some(index) == beam {
+      // echo coor
+      let #(x, y) = coor
+      // echo dict.get(matrix, coor)
+      case dict.get(matrix, coor) {
+        Error(_) -> #(0, cache)
+        Ok("S") -> walk_down(#(x, y + 1), True, matrix, cache)
+        Ok("^") ->
+          case beam {
             True -> {
-              let #(left, left_cache) =
-                b_fold_next_row(
-                  rest,
-                  beam: option.Some(index - 1),
-                  cache:,
-                  previous_row_index: this_row_index,
-                )
+              let #(l, lcache) = walk_down(#(x - 1, y + 1), True, matrix, cache)
+              let #(r, rcache) =
+                walk_down(#(x + 1, y + 1), True, matrix, lcache)
 
-              let #(right, right_cache) =
-                b_fold_next_row(
-                  rest,
-                  beam: option.Some(index + 1),
-                  cache:,
-                  previous_row_index: this_row_index,
-                )
+              let answer = 1 + l + r
 
-              let combined_cache =
-                dict.combine(left_cache, right_cache, fn(one, other) {
-                  int.max(one, other)
-                })
+              let next_cache =
+                cache
+                |> dict.insert(coor, answer)
+                |> dict.combine(lcache, int.max)
+                |> dict.combine(rcache, int.max)
 
-              #(1 + left + right, combined_cache)
+              #(answer, next_cache)
             }
-
             False -> #(0, cache)
           }
-        }
-        _ -> {
-          case option.Some(index) == beam {
-            True ->
-              b_fold_next_row(
-                rest,
-                beam:,
-                cache:,
-                previous_row_index: this_row_index,
-              )
-            False -> #(0, cache)
-          }
-        }
+        Ok(_) -> walk_down(#(x, y + 1), beam, matrix, cache)
       }
     }
   }

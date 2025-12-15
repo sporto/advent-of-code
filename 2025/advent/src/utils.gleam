@@ -1,6 +1,7 @@
 import gleam/dict
 import gleam/int
 import gleam/list
+import gleam/pair
 import gleam/result
 import gleam/string
 
@@ -69,4 +70,10 @@ pub fn make_matrix(content: List(List(a))) -> Matrix(a) {
       })
     },
   )
+}
+
+pub fn matrix_width(matrix: Matrix(a)) {
+  dict.keys(matrix)
+  |> list.map(pair.first)
+  |> list.fold(0, fn(acc, x) { int.max(acc, x) })
 }
