@@ -3,32 +3,37 @@ app [main!] {
 	roc: "0.1.0",
 }
 
-import Day01
+import Day01 as Day
 
 import cli.OsStr
 import cli.Path
 import cli.Stdout
 
-run! = |args| {
-	day = match args {
-		[first, second, ..] if first == "--" => Ok(OsStr.display(second))
-		[first, ..] => Ok(OsStr.display(first))
-		[] => Err(MissingDay)
-	}?
+Part := [One, Two]
 
-	example = Path.read_utf8!("inputs/${day}e.txt")?
-	input = Path.read_utf8!("inputs/${day}.txt")?
+day : Str
+day = "01"
 
-	(part1e, part1, part2e, part2) = match day {
-		"01" => (Day01.part1(example)?, Day01.part1(input)?, Day01.part2(example)?, Day01.part2(input)?)
+part : Part
+part = One
 
-		_ => ("Error", "Error", "Error", "Error")
+run_part! = |part_to_run, content| {
+	match part_to_run {
+		One => Day.part1(content)
+		Two => Day.part2(content)
 	}
+}
 
-	_ = Stdout.line!("Part 1 ex: ${part1e}")
-	_ = Stdout.line!("Part 1: ${part1}")
-	_ = Stdout.line!("Part 2 ex: ${part2e}")
-	_ = Stdout.line!("Part 2: ${part2}")
+run! = |_args| {
+	content_ex = Path.read_utf8!("inputs/${day}e.txt")?
+	content = Path.read_utf8!("inputs/${day}.txt")?
+
+	result_ex = run_part!(part, content_ex)?
+	result = run_part!(part, content)?
+
+	_ = Stdout.line!("Ex: ${result_ex}")
+	_ = Stdout.line!(result)
+
 	Ok({})
 }
 
