@@ -13,9 +13,18 @@ Day01 :: {}.{
 			|> I32.to_str
 			|> Ok
 	}
-	part2 = |_input| {
-		"Hello, World!\n"
-			|> Ok
+	part2 = |input| {
+    	nums = parse_input(input)?
+
+    	nums
+    		|> tally
+    		|> Dict.to_list
+    		|> List.sort_by(|(_, count)| count)
+    		|> List.take_first(3)
+    		|> List.map(|(num, _)| num)
+    		|> List.fold(1, |acc, n| acc * n)
+    		|> I32.to_str
+    		|> Ok
 	}
 	parse_input = |input| {
 		input

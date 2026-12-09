@@ -2,7 +2,7 @@ build:
     roc build --opt=dev
 
 run:
-    ./main 01
+    ./main
 
 all:
     just build

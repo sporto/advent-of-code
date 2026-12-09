@@ -9,18 +9,18 @@ import cli.OsStr
 import cli.Path
 import cli.Stdout
 
-Part := [One, Two]
+Part := [P1, P2]
 
 day : Str
 day = "01"
 
 part : Part
-part = One
+part = P2
 
 run_part! = |part_to_run, content| {
 	match part_to_run {
-		One => Day.part1(content)
-		Two => Day.part2(content)
+		P1 => Day.part1(content)
+		P2 => Day.part2(content)
 	}
 }
 
