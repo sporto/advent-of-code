@@ -3,7 +3,7 @@ app [main!] {
 	roc: "0.1.0",
 }
 
-import Day01 as Day
+import Day02 as Day
 
 import cli.OsStr
 import cli.Path
@@ -12,10 +12,10 @@ import cli.Stdout
 Part := [P1, P2]
 
 day : Str
-day = "01"
+day = "02"
 
 part : Part
-part = P2
+part = P1
 
 run_part! = |part_to_run, content| {
 	match part_to_run {
